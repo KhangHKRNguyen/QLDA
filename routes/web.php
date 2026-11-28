@@ -7,7 +7,7 @@ use App\Http\Controllers\Customer\TutorSearchRequestController;
 use App\Http\Controllers\Customer\PublicArticleController;
 use App\Http\Controllers\Staff\ArticleController;
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\Admin\ReportController;
 
 /*
 | 1. LUỒNG CÔNG KHAI
@@ -118,7 +118,27 @@ Route::prefix('admin/hoan-phi')
             ->name('retry');
     });
 
+/*
+| 2c. BÁO CÁO DÀNH CHO GIÁM ĐỐC
+*/
 
+Route::prefix('admin/bao-cao')
+    ->name('admin.reports.')
+    ->middleware(['auth', 'can:report.view'])
+    ->controller(ReportController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/yeu-cau-gia-su', 'tutorRequests')
+    ->name('tutor-requests');
+    Route::get('/lop-hoc', 'tutorClasses')
+    ->name('tutor-classes');
+    Route::get('/gia-su', 'tutors')
+    ->name('tutors');
+    Route::get('/thanh-toan', 'payments')
+    ->name('payments');
+    Route::get('/hoan-tien', 'refunds')
+    ->name('refunds');
+    });
 /*
 | 3. QUẢN LÝ BÀI VIẾT
 */
