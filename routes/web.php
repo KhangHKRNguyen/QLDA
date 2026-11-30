@@ -7,7 +7,7 @@ use App\Http\Controllers\Customer\TutorSearchRequestController;
 use App\Http\Controllers\Customer\PublicArticleController;
 use App\Http\Controllers\Staff\ArticleController;
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\Admin\ReportController;
 
 /*
 | 1. LUỒNG CÔNG KHAI
@@ -118,6 +118,50 @@ Route::prefix('admin/hoan-phi')
             ->name('retry');
     });
 
+/*
+| 2c. BÁO CÁO DÀNH CHO GIÁM ĐỐC
+*/
+
+Route::prefix('admin/bao-cao')
+    ->name('admin.reports.')
+    ->middleware(['auth', 'can:report.view'])
+    ->controller(ReportController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/yeu-cau-gia-su', 'tutorRequests')
+    ->name('tutor-requests');
+    Route::get('/yeu-cau-gia-su/xuat-excel', 'exportTutorRequests')
+    ->name('tutor-requests.export');
+    Route::get('/lop-hoc', 'tutorClasses')
+    ->name('tutor-classes');
+    Route::get('/lop-hoc/xuat-excel', 'exportTutorClasses')
+    ->name('tutor-classes.export');
+    Route::get('/lop-hoc/xuat-pdf', 'exportTutorClassesPdf')
+    ->name('tutor-classes.export-pdf');
+    Route::get('/gia-su', 'tutors')
+    ->name('tutors');
+    Route::get('/gia-su/xuat-excel', 'exportTutors')
+    ->name('tutors.export');
+    Route::get('/gia-su/xuat-pdf', 'exportTutorsPdf')
+    ->name('tutors.export-pdf');
+    Route::get('/thanh-toan', 'payments')
+    ->name('payments');
+    Route::get('/thanh-toan/xuat-excel', 'exportPayments')
+    ->name('payments.export');
+    Route::get('/thanh-toan/xuat-pdf', 'exportPaymentsPdf')
+    ->name('payments.export-pdf');
+    Route::get('/hoan-tien', 'refunds')
+    ->name('refunds');
+    Route::get('/hoan-tien/xuat-excel', 'exportRefunds')
+    ->name('refunds.export');
+    Route::get('/hoan-tien/xuat-pdf', 'exportRefundsPdf')
+    ->name('refunds.export-pdf');
+
+    });
+
+Route::get('/giam-doc/bao-cao', [ReportController::class, 'index'])
+    ->middleware(['auth', 'can:report.view'])
+    ->name('director.reports.index');
 
 /*
 | 3. QUẢN LÝ BÀI VIẾT
@@ -175,6 +219,10 @@ require __DIR__ . '/teaching.php'; // Giảng dạy và hoàn phí cho Gia sư, 
 // vai trò chưa có trang riêng thì vẫn thấy dashboard trắng.
 Route::get('/dashboard', function () {
     $role = auth()->user()->role?->role_name; // tên vai trò trong bảng roles
+
+    if ($role === 'Giám đốc') {
+        return redirect()->route('director.reports.index');
+    }
 
     // Quản lý → Quản lý tài khoản (Trang)
     if ($role === 'Quản lý') {
