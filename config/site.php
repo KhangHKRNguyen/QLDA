@@ -14,10 +14,10 @@ return [
     // Menu header trang khách hàng
     'public_nav' => [
         ['label' => 'Trang chủ',   'path' => '/'],
-        ['label' => 'Giới thiệu',  'path' => '/gioi-thieu'],
+      //  ['label' => 'Giới thiệu',  'path' => '/gioi-thieu'],
         ['label' => 'Tìm gia sư',  'path' => '/tim-gia-su'],
         ['label' => 'Bài viết',    'path' => '/bai-viet'],
-        ['label' => 'Liên hệ',     'path' => '/lien-he'],
+       // ['label' => 'Liên hệ',     'path' => '/lien-he'],
     ],
 
     // Menu sidebar theo giao diện
@@ -31,7 +31,7 @@ return [
             ['label' => 'Lớp đang dạy',       'path' => '/admin/giang-day', 'roles' => ['Nhân viên Quản lý khách hàng']],
             ['label' => 'Phiếu hoàn phí',     'path' => '/admin/giang-day/hoan-phi', 'roles' => ['Nhân viên Quản lý khách hàng']],
             ['label' => 'Yêu cầu hoàn phí',   'path' => '/admin/hoan-phi',  'roles' => ['Quản lý']], // xử lý hoàn phí: chỉ Quản lý (quyền refund.view)
-            ['label' => 'Hoàn phí quá hạn',   'path' => '/admin/hoan-phi-qua-han', 'roles' => ['Giám đốc']],
+          //  ['label' => 'Hoàn phí quá hạn',   'path' => '/admin/hoan-phi-qua-han', 'roles' => ['Giám đốc']],
             ['label' => 'Bài viết',           'path' => '/admin/bai-viet',  'roles' => ['Nhân viên Marketing']],
             ['label' => 'Báo cáo',            'path' => '/admin/bao-cao',   'roles' => ['Giám đốc']],
             ['label' => 'Thông báo',          'path' => '/admin/gia-su/thong-bao', 'roles' => ['Nhân viên Quản lý Gia sư']],
