@@ -94,10 +94,20 @@
 
     {{-- Danh sách gia sư --}}
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <div class="p-5 border-b border-gray-200">
+        <div class="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-3">
             <h2 class="font-semibold text-gray-900">
                 Danh sách tài khoản gia sư
             </h2>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('admin.reports.tutors.export', request()->query()) }}"
+                   class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium">
+                    Xuất Excel
+                </a>
+                <a href="{{ route('admin.reports.tutors.export-pdf', request()->query()) }}"
+                   class="px-5 py-2 rounded-lg bg-gray-700 text-white text-sm font-medium">
+                    Xuất PDF
+                </a>
+            </div>
         </div>
 
         <div class="overflow-x-auto">

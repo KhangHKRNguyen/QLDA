@@ -130,15 +130,35 @@ Route::prefix('admin/bao-cao')
         Route::get('/', 'index')->name('index');
         Route::get('/yeu-cau-gia-su', 'tutorRequests')
     ->name('tutor-requests');
+    Route::get('/yeu-cau-gia-su/xuat-excel', 'exportTutorRequests')
+    ->name('tutor-requests.export');
     Route::get('/lop-hoc', 'tutorClasses')
     ->name('tutor-classes');
+    Route::get('/lop-hoc/xuat-excel', 'exportTutorClasses')
+    ->name('tutor-classes.export');
+    Route::get('/lop-hoc/xuat-pdf', 'exportTutorClassesPdf')
+    ->name('tutor-classes.export-pdf');
     Route::get('/gia-su', 'tutors')
     ->name('tutors');
+    Route::get('/gia-su/xuat-excel', 'exportTutors')
+    ->name('tutors.export');
+    Route::get('/gia-su/xuat-pdf', 'exportTutorsPdf')
+    ->name('tutors.export-pdf');
     Route::get('/thanh-toan', 'payments')
     ->name('payments');
+    Route::get('/thanh-toan/xuat-excel', 'exportPayments')
+    ->name('payments.export');
+    Route::get('/thanh-toan/xuat-pdf', 'exportPaymentsPdf')
+    ->name('payments.export-pdf');
     Route::get('/hoan-tien', 'refunds')
     ->name('refunds');
+    Route::get('/hoan-tien/xuat-excel', 'exportRefunds')
+    ->name('refunds.export');
+    Route::get('/hoan-tien/xuat-pdf', 'exportRefundsPdf')
+    ->name('refunds.export-pdf');
+
     });
+
 /*
 | 3. QUẢN LÝ BÀI VIẾT
 */

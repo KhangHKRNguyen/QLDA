@@ -9,9 +9,19 @@
             <h3>Báo cáo thanh toán</h3>
             <p class="text-muted mb-0">Thống kê tình hình giao dịch thanh toán phí nhận lớp.</p>
         </div>
-        <a href="{{ route('admin.reports.index') }}" class="btn btn-secondary">
-            Quay lại tổng quan
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.reports.payments.export', request()->query()) }}"
+               class="btn btn-success">
+                Xuất Excel
+            </a>
+            <a href="{{ route('admin.reports.payments.export-pdf', request()->query()) }}"
+               class="btn btn-danger">
+                Xuất PDF
+            </a>
+            <a href="{{ route('admin.reports.index') }}" class="btn btn-secondary">
+                Quay lại tổng quan
+            </a>
+        </div>
     </div>
 
     {{-- Bộ lọc --}}

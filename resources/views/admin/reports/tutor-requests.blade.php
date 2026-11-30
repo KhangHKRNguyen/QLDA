@@ -84,11 +84,16 @@
 
     {{-- Danh sách yêu cầu --}}
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <div class="p-5 border-b border-gray-200">
-            <h2 class="font-semibold text-gray-900">
-                Danh sách yêu cầu tìm gia sư
-            </h2>
-        </div>
+       <div class="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-3">
+    <h2 class="font-semibold text-gray-900">
+        Danh sách yêu cầu tìm gia sư
+    </h2>
+
+   <a href="{{ route('admin.reports.tutor-requests.export', request()->query()) }}"
+   class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium">
+    Xuất Excel
+</a>
+</div>
 
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">

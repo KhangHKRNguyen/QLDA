@@ -1,7 +1,14 @@
 <?php
-
 namespace App\Http\Controllers\Admin;
-
+use App\Exports\TutorRequestsExport;
+use App\Exports\TutorClassesExport;
+use App\Exports\TutorsExport;
+use App\Exports\PaymentsExport;
+use App\Exports\RefundRequestsSheet;
+use App\Exports\RefundsExport;
+use App\Exports\SuccessfulRefundTransactionsSheet;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\PaymentTransaction;
@@ -96,10 +103,10 @@ class ReportController extends Controller
 
             'refund_requests' => DB::table('refund_requests')
                 ->when($fromDate, fn ($query) =>
-                    $query->whereDate('created_at', '>=', $fromDate)
+                    $query->whereDate('received_at', '>=', $fromDate)
                 )
                 ->when($toDate, fn ($query) =>
-                    $query->whereDate('created_at', '<=', $toDate)
+                    $query->whereDate('received_at', '<=', $toDate)
                 )
                 ->count(),
         ];
@@ -352,11 +359,11 @@ public function refunds(Request $request)
     $query = RefundRequest::query();
 
     if ($request->filled('from_date')) {
-        $query->whereDate('created_at', '>=', $request->from_date);
+        $query->whereDate('received_at', '>=', $request->from_date);
     }
 
     if ($request->filled('to_date')) {
-        $query->whereDate('created_at', '<=', $request->to_date);
+        $query->whereDate('received_at', '<=', $request->to_date);
     }
 
     if ($request->filled('status')) {
@@ -398,7 +405,7 @@ public function refunds(Request $request)
 
     // Danh sách yêu cầu hoàn tiền.
     $refundRequests = $query
-        ->orderByDesc('created_at')
+        ->orderByDesc('received_at')
         ->paginate(10)
         ->withQueryString();
 
@@ -419,5 +426,335 @@ public function refunds(Request $request)
         'refundTransactions'
     ));
 }
+/**
+ * Xuất Excel báo cáo yêu cầu tìm gia sư.
+ */
+public function exportTutorRequests(Request $request)
+{
+    $request->validate([
+        'from_date' => ['nullable', 'date'],
+        'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        'status' => ['nullable', 'string'],
+    ]);
 
+    return Excel::download(
+        new TutorRequestsExport($request),
+        'bao-cao-yeu-cau-tim-gia-su.xlsx'
+    );
+}
+
+/**
+ * Xuất Excel báo cáo lớp học.
+ */
+public function exportTutorClasses(Request $request)
+{
+    $request->validate([
+        'from_date' => ['nullable', 'date'],
+        'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        'status' => ['nullable', 'string'],
+    ]);
+
+    return Excel::download(
+        new TutorClassesExport($request),
+        'bao-cao-lop-hoc.xlsx'
+    );
+}
+
+/**
+ * Xuất Excel báo cáo gia sư.
+ */
+public function exportTutors(Request $request)
+{
+    $request->validate([
+        'status' => ['nullable', 'string'],
+    ]);
+
+    return Excel::download(
+        new TutorsExport($request),
+        'bao-cao-gia-su.xlsx'
+    );
+}
+
+/**
+ * Xuất Excel báo cáo thanh toán.
+ */
+public function exportPayments(Request $request)
+{
+    $request->validate([
+        'from_date' => ['nullable', 'date'],
+        'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        'status' => ['nullable', 'string'],
+    ]);
+
+    return Excel::download(
+        new PaymentsExport($request),
+        'bao-cao-thanh-toan.xlsx'
+    );
+}
+
+/**
+ * Xuất Excel báo cáo hoàn tiền.
+ */
+public function exportRefunds(Request $request)
+{
+    $request->validate([
+        'from_date' => ['nullable', 'date'],
+        'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        'status' => ['nullable', 'string'],
+    ]);
+
+    return Excel::download(
+        new RefundsExport($request),
+        'bao-cao-hoan-tien.xlsx'
+    );
+}
+
+/**
+ * Xuất PDF báo cáo lớp học.
+ */
+public function exportTutorClassesPdf(Request $request)
+{
+    $request->validate([
+        'from_date' => ['nullable', 'date'],
+        'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        'status' => ['nullable', 'string'],
+    ]);
+
+    $export = new TutorClassesExport($request);
+    $query = $export->query();
+    $tutorClasses = $query->get();
+
+    $totalClasses = (clone $query)->reorder()->count();
+    $statusStatistics = (clone $query)
+        ->reorder()
+        ->select('status', DB::raw('COUNT(*) as total'))
+        ->groupBy('status')
+        ->orderBy('status')
+        ->get();
+    $subjectStatistics = (clone $query)
+        ->reorder()
+        ->select('subject', DB::raw('COUNT(*) as total'))
+        ->groupBy('subject')
+        ->orderByDesc('total')
+        ->get();
+    $gradeStatistics = (clone $query)
+        ->reorder()
+        ->select('grade_level', DB::raw('COUNT(*) as total'))
+        ->groupBy('grade_level')
+        ->orderBy('grade_level')
+        ->get();
+
+    $statistics = ['Tổng số lớp học' => $totalClasses];
+    foreach ($statusStatistics as $item) {
+        $statistics['Trạng thái: ' . $item->status] = $item->total;
+    }
+    foreach ($subjectStatistics as $item) {
+        $statistics['Môn học: ' . $item->subject] = $item->total;
+    }
+    foreach ($gradeStatistics as $item) {
+        $statistics['Khối lớp: ' . $item->grade_level] = $item->total;
+    }
+
+    return $this->downloadReportPdf(
+        'Báo cáo lớp học',
+        'bao-cao-lop-hoc.pdf',
+        [
+            'Từ ngày' => $request->input('from_date'),
+            'Đến ngày' => $request->input('to_date'),
+            'Trạng thái' => $request->input('status'),
+        ],
+        $statistics,
+        [[
+            'title' => 'Danh sách lớp học',
+            'headings' => $export->headings(),
+            'rows' => $tutorClasses->map(fn ($item) => $export->map($item))->all(),
+        ]]
+    );
+}
+
+/**
+ * Xuất PDF báo cáo gia sư.
+ */
+public function exportTutorsPdf(Request $request)
+{
+    $request->validate([
+        'status' => ['nullable', 'string'],
+    ]);
+
+    $export = new TutorsExport($request);
+    $query = $export->query();
+    $tutors = $query->get();
+
+    $totalTutors = (clone $query)->reorder()->count();
+    $statusStatistics = (clone $query)
+        ->reorder()
+        ->select('status', DB::raw('COUNT(*) as total'))
+        ->groupBy('status')
+        ->orderBy('status')
+        ->get();
+
+    $statistics = [
+        'Tổng số gia sư' => $totalTutors,
+        'Đang hoạt động' => (clone $query)->reorder()->where('status', 'active')->count(),
+        'Chờ xác minh' => (clone $query)->reorder()->where('status', 'pending_verification')->count(),
+        'Đang bị khóa' => (clone $query)->reorder()->where('status', 'locked')->count(),
+    ];
+    foreach ($statusStatistics as $item) {
+        $statistics['Trạng thái: ' . $item->status] = $item->total;
+    }
+
+    return $this->downloadReportPdf(
+        'Báo cáo gia sư',
+        'bao-cao-gia-su.pdf',
+        ['Trạng thái' => $request->input('status')],
+        $statistics,
+        [[
+            'title' => 'Danh sách tài khoản gia sư',
+            'headings' => $export->headings(),
+            'rows' => $tutors->map(fn ($item) => $export->map($item))->all(),
+        ]]
+    );
+}
+
+/**
+ * Xuất PDF báo cáo thanh toán.
+ */
+public function exportPaymentsPdf(Request $request)
+{
+    $request->validate([
+        'from_date' => ['nullable', 'date'],
+        'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        'status' => ['nullable', 'string'],
+    ]);
+
+    $export = new PaymentsExport($request);
+    $query = $export->query();
+    $payments = $query->get();
+
+    $statusStatistics = (clone $query)
+        ->reorder()
+        ->select('status', DB::raw('COUNT(*) as total'))
+        ->groupBy('status')
+        ->orderBy('status')
+        ->get();
+    $successfulQuery = (clone $query)
+        ->reorder()
+        ->where('status', PaymentTransaction::STATUS_SUCCESS);
+    $successfulCount = (clone $successfulQuery)->count();
+    $successfulAmount = (clone $successfulQuery)->sum('amount');
+
+    $statistics = [
+        'Tổng số giao dịch' => (clone $query)->reorder()->count(),
+        'Giao dịch thành công' => $successfulCount,
+        'Tổng phí nhận lớp đã thanh toán' => number_format($successfulAmount, 0, ',', '.') . ' VNĐ',
+    ];
+    foreach ($statusStatistics as $item) {
+        $statistics['Trạng thái: ' . $item->status] = $item->total;
+    }
+
+    return $this->downloadReportPdf(
+        'Báo cáo thanh toán',
+        'bao-cao-thanh-toan.pdf',
+        [
+            'Từ ngày' => $request->input('from_date'),
+            'Đến ngày' => $request->input('to_date'),
+            'Trạng thái' => $request->input('status'),
+        ],
+        $statistics,
+        [[
+            'title' => 'Danh sách giao dịch thanh toán',
+            'headings' => $export->headings(),
+            'rows' => $payments->map(fn ($item) => $export->map($item))->all(),
+        ]]
+    );
+}
+
+/**
+ * Xuất PDF báo cáo hoàn tiền.
+ */
+public function exportRefundsPdf(Request $request)
+{
+    $request->validate([
+        'from_date' => ['nullable', 'date'],
+        'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        'status' => ['nullable', 'string'],
+    ]);
+
+    $requestExport = new RefundRequestsSheet($request);
+    $requestQuery = $requestExport->query();
+    $refundRequests = $requestQuery->get();
+
+    $statusStatistics = (clone $requestQuery)
+        ->reorder()
+        ->select('status', DB::raw('COUNT(*) as total'))
+        ->groupBy('status')
+        ->orderBy('status')
+        ->get();
+
+    $transactionExport = new SuccessfulRefundTransactionsSheet($request);
+    $transactionQuery = $transactionExport->query();
+    $refundTransactions = $transactionQuery->get();
+
+    $successfulRefundAmount = (clone $transactionQuery)->reorder()->sum('refund_amount');
+    $statistics = [
+        'Tổng yêu cầu hoàn tiền' => (clone $requestQuery)->reorder()->count(),
+        'Tổng tiền dự kiến hoàn' => number_format(
+            (clone $requestQuery)->reorder()->sum('expected_refund_amount'),
+            0,
+            ',',
+            '.'
+        ) . ' VNĐ',
+        'Tổng tiền được duyệt hoàn' => number_format(
+            (clone $requestQuery)->reorder()->sum('actual_refund_amount'),
+            0,
+            ',',
+            '.'
+        ) . ' VNĐ',
+        'Số giao dịch hoàn tiền thành công' => (clone $transactionQuery)->reorder()->count(),
+        'Tổng tiền đã hoàn thực tế' => number_format($successfulRefundAmount, 0, ',', '.') . ' VNĐ',
+    ];
+    foreach ($statusStatistics as $item) {
+        $statistics['Trạng thái yêu cầu: ' . $item->status] = $item->total;
+    }
+
+    return $this->downloadReportPdf(
+        'Báo cáo hoàn tiền',
+        'bao-cao-hoan-tien.pdf',
+        [
+            'Từ ngày' => $request->input('from_date'),
+            'Đến ngày' => $request->input('to_date'),
+            'Trạng thái yêu cầu' => $request->input('status'),
+        ],
+        $statistics,
+        [
+            [
+                'title' => 'Danh sách yêu cầu hoàn tiền',
+                'headings' => $requestExport->headings(),
+                'rows' => $refundRequests->map(fn ($item) => $requestExport->map($item))->all(),
+            ],
+            [
+                'title' => 'Giao dịch hoàn tiền thành công',
+                'headings' => $transactionExport->headings(),
+                'rows' => $refundTransactions->map(fn ($item) => $transactionExport->map($item))->all(),
+            ],
+        ]
+    );
+}
+
+private function downloadReportPdf(
+    string $title,
+    string $filename,
+    array $filters,
+    array $statistics,
+    array $sections
+) {
+    return Pdf::loadView('admin.reports.pdf', [
+        'title' => $title,
+        'filters' => array_filter($filters, fn ($value) => $value !== null && $value !== ''),
+        'statistics' => $statistics,
+        'sections' => $sections,
+    ])
+        ->setPaper('a4', 'landscape')
+        ->download($filename);
+}
 }
