@@ -28,6 +28,14 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if ($request->user()->role?->role_name === 'Giám đốc') {
+            return redirect()->route('director.reports.index');
+        }
+
+        if ($request->user()->role?->role_name === 'Nhân viên Marketing') {
+            return redirect()->route('staff.articles.index');
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

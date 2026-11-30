@@ -159,6 +159,10 @@ Route::prefix('admin/bao-cao')
 
     });
 
+Route::get('/giam-doc/bao-cao', [ReportController::class, 'index'])
+    ->middleware(['auth', 'can:report.view'])
+    ->name('director.reports.index');
+
 /*
 | 3. QUẢN LÝ BÀI VIẾT
 */
@@ -214,6 +218,10 @@ require __DIR__ . '/teaching.php'; // Giảng dạy và hoàn phí cho Gia sư, 
 // vai trò chưa có trang riêng thì vẫn thấy dashboard trắng.
 Route::get('/dashboard', function () {
     $role = auth()->user()->role?->role_name; // tên vai trò trong bảng roles
+
+    if ($role === 'Giám đốc') {
+        return redirect()->route('director.reports.index');
+    }
 
     // Quản lý → Quản lý tài khoản (Trang)
     if ($role === 'Quản lý') {
