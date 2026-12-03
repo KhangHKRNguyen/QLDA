@@ -7,6 +7,7 @@
 
 use App\Http\Controllers\Admin\OverdueRefundController;
 use App\Http\Controllers\Admin\TeachingController as StaffTeachingController;
+use App\Http\Controllers\Tutor\PaymentHistoryController;
 use App\Http\Controllers\Tutor\TeachingController as TutorTeachingController;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,11 @@ Route::middleware(['auth', EnsureRole::class . ':Gia sư'])
         Route::post('/hoan-phi/{id}/xac-nhan', 'confirm')->whereNumber('id')->middleware('can:refund.update')->name('refunds.confirm');
         Route::post('/hoan-phi/{id}/xem-xet-lai', 'reconsider')->whereNumber('id')->middleware('can:refund.update')->name('refunds.reconsider');
     });
+
+// Gia sư: "Lịch sử thanh toán" — phí nhận lớp đã trả + tiền được hoàn (menu /gia-su/thanh-toan)
+Route::middleware(['auth', EnsureRole::class . ':Gia sư'])
+    ->get('/gia-su/thanh-toan', [PaymentHistoryController::class, 'index'])
+    ->name('tutor.payments.index');
 
 // NV Quản lý khách hàng: "Lớp đang dạy" — dạy thử, hoàn thành, phiếu hoàn phí theo phản ánh phụ huynh
 Route::middleware(['auth', EnsureRole::class . ':Nhân viên Quản lý khách hàng'])
