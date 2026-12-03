@@ -215,6 +215,9 @@ require __DIR__.'/tutor-accounts.php';
 require __DIR__ . '/teaching.php'; // Giảng dạy và hoàn phí cho Gia sư, NV QLKH, Giám đốc (Trang)
 
 
+// Link "Tổng quan" (/admin) trên thanh đường dẫn → về trang chủ theo vai trò
+Route::redirect('/admin', '/dashboard')->name('admin.home');
+
 // Đăng nhập xong vào đây: mỗi vai trò thêm 1 nhánh if chuyển tới trang của mình,
 // vai trò chưa có trang riêng thì vẫn thấy dashboard trắng.
 Route::get('/dashboard', function () {

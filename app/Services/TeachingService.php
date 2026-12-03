@@ -94,7 +94,9 @@ class TeachingService
 
     public static function openRefund(TutorClass $class): ?RefundRequest
     {
-        return RefundRequest::whereHas('payment', fn ($q) => $q->where('class_id', $class->class_id))
+        // Chỉ xét yêu cầu của gia sư đang dạy lớp; hoàn tự động cho người thanh toán muộn (source system) không chặn lớp
+        return RefundRequest::whereHas('payment', fn ($q) => $q->where('class_id', $class->class_id)->where('account_id', $class->account_id))
+            ->where('source_type', '!=', RefundRequest::SOURCE_SYSTEM)
             ->whereIn('status', RefundRequest::OPEN_STATUSES)
             ->latest('refund_request_id')
             ->first();

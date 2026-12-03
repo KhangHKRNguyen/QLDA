@@ -28,7 +28,12 @@ Artisan::command('refunds:sync', function (RefundService $service) {
     $this->info('Đã kiểm tra lại ' . $service->syncPendingRefunds() . ' giao dịch hoàn tiền chưa có kết quả.');
 })->purpose('Hỏi lại cổng thanh toán các giao dịch hoàn tiền đang chờ');
 
+Artisan::command('refunds:late-payments', function (RefundService $service) {
+    $this->info('Đã tự hoàn ' . $service->refundPendingLatePayments() . ' giao dịch thanh toán sau hạn giữ chỗ.');
+})->purpose('Đối soát: tự hoàn tiền các giao dịch thanh toán đến sau khi hết thời gian giữ chỗ');
+
 Schedule::command('refunds:mark-overdue')->hourly();
+Schedule::command('refunds:late-payments')->everyMinute();
 Schedule::command('refunds:sync')->everyFiveMinutes();
 Schedule::command('tutor-classes:release-expired-reservations')->everyMinute();
 Schedule::command('tutor:process-registrations')->daily();

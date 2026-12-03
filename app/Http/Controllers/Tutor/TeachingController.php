@@ -46,7 +46,8 @@ class TeachingController extends Controller
             'class'    => $class,
             // BR-03: chỉ mở thông tin liên hệ khi đã thanh toán phí nhận lớp thành công
             'customer' => $summary['payment'] ? Person::find($class->person_id) : null,
-            'refunds'  => RefundRequest::whereHas('payment', fn ($q) => $q->where('class_id', $class->class_id))
+            // Chỉ yêu cầu của chính gia sư này (lớp có thể từng được người khác nhận / thanh toán muộn)
+            'refunds'  => RefundRequest::whereHas('payment', fn ($q) => $q->where('class_id', $class->class_id)->where('account_id', $this->actorId()))
                 ->latest('refund_request_id')->get(),
         ]);
     }

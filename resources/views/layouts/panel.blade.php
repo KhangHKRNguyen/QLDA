@@ -71,6 +71,8 @@ $role  = $user?->role?->role_name;
     </header>
 
     <main class="container-page flex-1 py-6">
+        {{-- Trang tự có tiêu đề riêng thì đặt @section('hide-heading', '1') để không hiện 2 tiêu đề --}}
+        @unless (View::hasSection('hide-heading'))
         <div class="mb-6 flex flex-col gap-3">
             @hasSection('breadcrumb')
                 <nav aria-label="Đường dẫn" class="breadcrumb">@yield('breadcrumb')</nav>
@@ -83,6 +85,7 @@ $role  = $user?->role?->role_name;
                 @hasSection('actions')<div class="flex flex-wrap items-center gap-2">@yield('actions')</div>@endif
             </div>
         </div>
+        @endunless
 
         @yield('content')
     </main>

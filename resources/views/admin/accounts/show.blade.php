@@ -87,7 +87,11 @@
     @elseif ($inVerification)
         <p class="notice notice-info">
             Tài khoản đang trong quy trình đăng ký/xác minh hồ sơ ({{ $label }}).
-            Duyệt hồ sơ tại <a href="{{ url('/admin/gia-su') }}" class="font-medium underline">Tài khoản gia sư</a>.
+            @if (auth()->user()?->role?->role_name === 'Nhân viên Quản lý Gia sư')
+                Duyệt hồ sơ tại <a href="{{ url('/admin/gia-su') }}" class="font-medium underline">Tài khoản gia sư</a>.
+            @else
+                Việc duyệt hồ sơ do Nhân viên Quản lý Gia sư thực hiện.
+            @endif
         </p>
     @endif
 
