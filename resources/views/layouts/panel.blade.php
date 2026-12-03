@@ -49,7 +49,8 @@ $role  = $user?->role?->role_name;
     $bellRole = $user?->role?->role_name;
     $bellUrl = $panel === 'tutor'
         ? route('tutor.notifications')
-        : ($bellRole === 'Nhân viên Quản lý Gia sư' ? route('admin.tutor-profiles.notifications') : null);
+        : ($bellRole === 'Nhân viên Quản lý Gia sư' ? route('admin.tutor-profiles.notifications')
+            : (Route::has('admin.notifications.index') && $user ? route('admin.notifications.index') : null)); // Quản lý, NV QLKH, Giám đốc, Marketing
     $unreadCount = $user ? \App\Models\Notification::where('account_id', $user->account_id)->where('is_read', false)->count() : 0;
 @endphp
 <a href="{{ $bellUrl ?? '#' }}" class="btn btn-ghost btn-icon relative" aria-label="Thông báo">

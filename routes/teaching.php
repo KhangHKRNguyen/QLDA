@@ -5,6 +5,7 @@
 | Gọi từ routes/web.php: require __DIR__ . '/teaching.php';
 */
 
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OverdueRefundController;
 use App\Http\Controllers\Admin\TeachingController as StaffTeachingController;
 use App\Http\Controllers\Tutor\PaymentHistoryController;
@@ -54,6 +55,13 @@ Route::middleware(['auth', EnsureRole::class . ':Giám đốc'])
     ->prefix('admin/hoan-phi-qua-han')->name('admin.refunds.overdue.')->controller(OverdueRefundController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/{id}/nhac-xu-ly', 'remind')->whereNumber('id')->name('remind');
+    });
+
+// Thông báo cho các vai trò nội bộ chưa có trang riêng (QLGS dùng trang của Quyên)
+Route::middleware(['auth', EnsureRole::class . ':Quản lý,Nhân viên Quản lý khách hàng,Giám đốc,Nhân viên Marketing'])
+    ->prefix('admin/thong-bao')->name('admin.notifications.')->controller(NotificationController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/doc-tat-ca', 'readAll')->name('read');
     });
 
 require __DIR__ . '/tutor-claim-classes.php';
