@@ -14,7 +14,10 @@ class TutorClassController extends Controller
         $query = TutorClass::with('tutorRequest');
 
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            // "Đã có gia sư" = các trạng thái sau khi gia sư nhận lớp (đang dạy, đang xử lý hoàn phí, hoàn thành)
+            $request->status === 'assigned'
+                ? $query->whereIn('status', \App\Services\TeachingService::ASSIGNED_STATUSES)
+                : $query->where('status', $request->status);
         }
 
         if ($request->filled('keyword')) {

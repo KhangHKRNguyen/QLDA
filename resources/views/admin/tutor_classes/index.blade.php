@@ -76,15 +76,18 @@
                         <td class="px-4 py-3">{{ number_format($cls->fee_per_session) }} đ</td>
                         <td class="px-4 py-3">{{ number_format($cls->enrollment_fee) }} đ</td>
                         <td class="px-4 py-3">
-                            @if($cls->status === 'pending')
-                                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Đang tuyển</span>
-                            @elseif($cls->status === 'hidden')
-                                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-700">Đã ẩn</span>
-                            @elseif($cls->status === 'canceled')
-                                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">Đã hủy</span>
-                            @else
-                                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">{{ strtoupper($cls->status) }}</span>
-                            @endif
+                            @php
+                                // Nhãn tiếng Việt dùng chung (TeachingService::CLASS_STATUSES); 'canceled' ở màn này hiển thị "Đã hủy"
+                                $statusLabel = $cls->status === 'canceled' ? 'Đã hủy' : \App\Services\TeachingService::statusLabel($cls);
+                                $statusClass = match ($cls->status) {
+                                    'pending'                         => 'bg-blue-100 text-blue-800',
+                                    'processing', 'refund_processing' => 'bg-amber-100 text-amber-800',
+                                    'teaching', 'completed'           => 'bg-green-100 text-green-800',
+                                    'canceled'                        => 'bg-red-100 text-red-800',
+                                    default                           => 'bg-gray-200 text-gray-700',
+                                };
+                            @endphp
+                            <span class="px-2.5 py-1 rounded-full text-xs font-medium {{ $statusClass }}">{{ $statusLabel }}</span>
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
                             @if($canModify)
