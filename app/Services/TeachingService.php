@@ -86,7 +86,8 @@ class TeachingService
     {
         return PaymentTransaction::where('class_id', $class->class_id)
             ->where('account_id', $class->account_id)
-            ->where('status', 'completed')
+            // 'success' là trạng thái chuẩn (ClassPaymentService của Khang); 'completed' còn trong dữ liệu cũ
+            ->whereIn('status', [PaymentTransaction::STATUS_SUCCESS, 'completed'])
             ->latest('payment_transaction_id')
             ->first();
     }
