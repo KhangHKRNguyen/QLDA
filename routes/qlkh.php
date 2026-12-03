@@ -5,7 +5,7 @@ use App\Http\Controllers\TutorRequestController;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
 
-$qlkhMiddleware = ['auth', EnsureRole::class . ':Nhân viên Quản lý Khách hàng,Quản lý,Giám đốc'];
+$qlkhMiddleware = ['auth', EnsureRole::class . ':Nhân viên Quản lý khách hàng,Quản lý,Giám đốc'];
 
 Route::prefix('admin/yeu-cau')
     ->name('admin.tutor-requests.')
