@@ -89,7 +89,7 @@ class DemoAccountSeeder extends Seeder
 
         // tutor01 đã thanh toán phí nhận lớp; tutor07 còn nợ phí + có yêu cầu hoàn phí chờ xử lý
         DB::table('payment_transactions')->insert([
-            'amount' => 500000, 'status' => 'completed', 'transaction_at' => now()->subDays(14),
+            'amount' => 500000, 'status' => 'success', 'transaction_at' => now()->subDays(14),
             'class_id' => $classIds['tutor01'][0], 'account_id' => $ids['tutor01'],
         ]);
         DB::table('payment_transactions')->insert([
@@ -97,7 +97,7 @@ class DemoAccountSeeder extends Seeder
             'class_id' => $classIds['tutor07'][0], 'account_id' => $ids['tutor07'],
         ]);
         $paidId = DB::table('payment_transactions')->insertGetId([
-            'amount' => 300000, 'status' => 'completed', 'transaction_at' => now()->subDays(12),
+            'amount' => 300000, 'status' => 'success', 'transaction_at' => now()->subDays(12),
             'class_id' => $classIds['tutor07'][0], 'account_id' => $ids['tutor07'],
         ]);
         DB::table('refund_requests')->insert([

@@ -74,7 +74,7 @@ class RefundDemoSeeder extends Seeder
             ]);
 
             $paymentId = DB::table('payment_transactions')->insertGetId([
-                'amount' => $fee, 'status' => 'completed', 'transaction_at' => now()->subDays($daysAgo + 10),
+                'amount' => $fee, 'status' => 'success', 'transaction_at' => now()->subDays($daysAgo + 10),
                 'external_reference' => 'PAY' . str_pad((string) $classId, 6, '0', STR_PAD_LEFT),
                 'class_id' => $classId, 'account_id' => $acc[$tutor],
             ]);
