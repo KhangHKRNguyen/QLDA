@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Account;
 use App\Models\ActivityLog;
 use App\Models\Notification;
+use App\Models\PaymentTransaction;
 use App\Models\RefundRequest;
 use App\Models\RefundTransaction;
 use App\Models\TutorClass;
@@ -70,6 +71,67 @@ class RefundService
 
             return $request;
         });
+    }
+
+    /**
+     * Thanh toán thành công SAU khi hết 5 phút giữ chỗ (ClassPaymentService đặt trạng thái late_success_pending_refund):
+     * gia sư không được giao lớp nên hệ thống tự hoàn 100%, không cần Quản lý duyệt (SRS 3.6: "đối soát và gửi yêu cầu
+     * hoàn tiền; hoàn tiền không thành công thì chuyển Trung tâm xử lý"). Thất bại → "Hoàn tiền thất bại" ở Trung tâm xử lý hoàn phí.
+     * Gọi nhiều lần không tạo trùng.
+     */
+    public function refundLatePayment(PaymentTransaction $payment): ?RefundRequest
+    {
+        if ($payment->status !== PaymentTransaction::STATUS_LATE_SUCCESS) {
+            return null;
+        }
+
+        $existing = RefundRequest::where('payment_transaction_id', $payment->payment_transaction_id)
+            ->where('source_type', RefundRequest::SOURCE_SYSTEM)
+            ->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        return DB::transaction(function () use ($payment) {
+            $amount = (float) $payment->amount;
+
+            $request = RefundRequest::create([
+                'reason'                 => 'Cổng thanh toán báo thành công sau khi hết thời gian giữ chỗ 5 phút. Hệ thống không giao lớp cho gia sư và tự hoàn lại toàn bộ phí.',
+                'reason_code'            => null,
+                'source_type'            => RefundRequest::SOURCE_SYSTEM,
+                'expected_refund_amount' => $amount,
+                'actual_refund_amount'   => $amount,
+                'decision_note'          => 'Tự động hoàn 100% — thanh toán sau hạn giữ chỗ.',
+                'status'                 => 'pending',
+                'received_at'            => now(),
+                'decided_at'             => now(),
+                'payment_transaction_id' => $payment->payment_transaction_id,
+            ]);
+            $request->setRelation('payment', $payment);
+
+            $this->log($request, 'Hệ thống: thanh toán sau hạn giữ chỗ, tự hoàn ' . self::money($amount), null);
+            $this->notifyMany(Account::whereKey($payment->account_id)->get(),
+                "Giao dịch thanh toán #{$payment->payment_transaction_id} đến sau khi hết thời gian giữ chỗ nên bạn không được nhận lớp. "
+                . 'Trung tâm đang hoàn lại ' . self::money($amount) . ' về phương thức thanh toán ban đầu.');
+
+            $this->startRefund($request, null);
+
+            return $request;
+        });
+    }
+
+    /** Đối soát: tự hoàn các giao dịch thanh toán muộn chưa được xử lý. Trả về số giao dịch đã xử lý. */
+    public function refundPendingLatePayments(): int
+    {
+        $payments = PaymentTransaction::where('status', PaymentTransaction::STATUS_LATE_SUCCESS)
+            ->whereDoesntHave('refundRequests', fn ($q) => $q->where('source_type', RefundRequest::SOURCE_SYSTEM))
+            ->get();
+
+        foreach ($payments as $payment) {
+            $this->refundLatePayment($payment);
+        }
+
+        return $payments->count();
     }
 
     /** Giám đốc yêu cầu Quản lý tiếp tục xử lý yêu cầu quá hạn (luồng phụ 1) */

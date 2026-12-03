@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tutor;
 
 use App\Http\Controllers\Controller;
 use App\Models\PaymentTransaction;
+use App\Models\RefundRequest;
 use App\Models\RefundTransaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -26,12 +27,29 @@ class PaymentHistoryController extends Controller
         PaymentTransaction::STATUS_LATE_SUCCESS => ['Thanh toán muộn – chờ hoàn tiền', 'warning'],
     ];
 
+    /** Nhãn trạng thái; thanh toán muộn thì theo tiến độ yêu cầu tự hoàn (RefundService::refundLatePayment) */
+    private static function paymentStatus(PaymentTransaction $p): array
+    {
+        if ($p->status === PaymentTransaction::STATUS_LATE_SUCCESS) {
+            $auto = $p->refundRequests->firstWhere('source_type', RefundRequest::SOURCE_SYSTEM);
+
+            return match ($auto?->status) {
+                'refunded'      => ['Thanh toán muộn – đã hoàn tiền', 'success'],
+                'refunding'     => ['Thanh toán muộn – đang hoàn tiền', 'info'],
+                'refund_failed' => ['Thanh toán muộn – hoàn tiền lỗi, Trung tâm đang xử lý', 'danger'],
+                default         => self::PAYMENT_STATUSES[$p->status],
+            };
+        }
+
+        return self::PAYMENT_STATUSES[$p->status] ?? [$p->status, 'neutral'];
+    }
+
     public function index(Request $request): View
     {
         $accountId = (int) Auth::id();
         $type = (string) $request->query('loai');
 
-        $payments = PaymentTransaction::with('tutorClass')
+        $payments = PaymentTransaction::with(['tutorClass', 'refundRequests'])
             ->where('account_id', $accountId)
             ->get()
             ->map(fn (PaymentTransaction $p) => (object) [
@@ -40,7 +58,7 @@ class PaymentHistoryController extends Controller
                 'class'     => $p->tutorClass,
                 'amount'    => (float) $p->amount,
                 'at'        => $p->paid_at ?? $p->transaction_at,
-                'status'    => self::PAYMENT_STATUSES[$p->status] ?? [$p->status, 'neutral'],
+                'status'    => self::paymentStatus($p),
                 'reference' => $p->external_reference,
                 // Giao dịch còn trong thời gian giữ chỗ: cho quay lại màn hình thanh toán
                 'link'      => $p->status === PaymentTransaction::STATUS_PENDING

@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Asia/Ho_Chi_Minh', // giờ Việt Nam (UTC+7) cho mọi ngày giờ hiển thị và lưu
 
     /*
     |--------------------------------------------------------------------------

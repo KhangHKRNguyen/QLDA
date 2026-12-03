@@ -31,10 +31,11 @@ return [
             ['label' => 'Lớp đang dạy',       'path' => '/admin/giang-day', 'roles' => ['Nhân viên Quản lý khách hàng']],
             ['label' => 'Phiếu hoàn phí',     'path' => '/admin/giang-day/hoan-phi', 'roles' => ['Nhân viên Quản lý khách hàng']],
             ['label' => 'Yêu cầu hoàn phí',   'path' => '/admin/hoan-phi',  'roles' => ['Quản lý']], // xử lý hoàn phí: chỉ Quản lý (quyền refund.view)
-          //  ['label' => 'Hoàn phí quá hạn',   'path' => '/admin/hoan-phi-qua-han', 'roles' => ['Giám đốc']],
+            ['label' => 'Hoàn phí quá hạn',   'path' => '/admin/hoan-phi-qua-han', 'roles' => ['Giám đốc']], // SRS FR-HP-06
             ['label' => 'Bài viết',           'path' => '/admin/bai-viet',  'roles' => ['Nhân viên Marketing']],
             ['label' => 'Báo cáo',            'path' => '/admin/bao-cao',   'roles' => ['Giám đốc']],
             ['label' => 'Thông báo',          'path' => '/admin/gia-su/thong-bao', 'roles' => ['Nhân viên Quản lý Gia sư']],
+            ['label' => 'Thông báo',          'path' => '/admin/thong-bao', 'roles' => ['Quản lý', 'Nhân viên Quản lý khách hàng', 'Giám đốc', 'Nhân viên Marketing']],
         ],
         'tutor' => [
             ['label' => 'Tổng quan',           'path' => '/gia-su'],

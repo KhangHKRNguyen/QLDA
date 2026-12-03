@@ -55,9 +55,13 @@ class RefundRequest extends Model
 
     /** Nguồn phát sinh (source_type) */
     public const SOURCES = [
-        'tutor' => 'Gia sư gửi',
-        'staff' => 'Nhân viên QLKH tạo theo phản ánh của Phụ huynh',
+        'tutor'  => 'Gia sư gửi',
+        'staff'  => 'Nhân viên QLKH tạo theo phản ánh của Phụ huynh',
+        'system' => 'Hệ thống tự hoàn – thanh toán sau hạn giữ chỗ',
     ];
+
+    /** Yêu cầu do hệ thống tự tạo khi gia sư thanh toán sau hạn giữ chỗ (RefundService::refundLatePayment) */
+    public const SOURCE_SYSTEM = 'system';
 
     /** Cách xử lý lớp sau khi kết thúc hoàn phí (FR-HP-13) => [nhãn, trạng thái lớp] */
     public const CLASS_OUTCOMES = [
@@ -114,11 +118,19 @@ class RefundRequest extends Model
 
     public function reasonLabel(): ?string
     {
+        if ($this->source_type === self::SOURCE_SYSTEM) {
+            return 'Thanh toán thành công sau khi hết thời gian giữ chỗ';
+        }
+
         return self::REASONS[$this->reason_code][0] ?? null;
     }
 
     public function reasonRate(): ?float
     {
+        if ($this->source_type === self::SOURCE_SYSTEM) {
+            return 1.0;
+        }
+
         return self::REASONS[$this->reason_code][1] ?? null;
     }
 
