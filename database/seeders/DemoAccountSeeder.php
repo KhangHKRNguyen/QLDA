@@ -83,6 +83,7 @@ class DemoAccountSeeder extends Seeder
                 'subject' => $subject, 'grade_level' => $grade, 'learning_format' => 'Tại nhà',
                 'sessions_per_week' => $sessions, 'fee_per_session' => $fee, 'location' => 'Cầu Giấy, Hà Nội',
                 'status' => 'teaching', 'enrollment_fee' => 500000, 'accepted_at' => now()->subDays(15),
+                'created_at' => now()->subDays(18), 'updated_at' => now()->subDays(15),
                 'person_id' => $parent, 'tutor_request_id' => $requestId, 'account_id' => $ids[$tutor],
             ]);
         }

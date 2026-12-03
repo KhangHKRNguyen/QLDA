@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TutorClass extends Model
 {
-    public $timestamps = false;
+    // Bảng tutor_classes có created_at / updated_at: để Laravel tự ghi ngày tạo, ngày cập nhật
+    // (báo cáo lớp học của Giám đốc lọc và hiển thị theo created_at).
+    public $timestamps = true;
 
     public const STATUS_OPEN = 'pending';
     public const STATUS_HIDDEN = 'hidden';
