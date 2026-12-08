@@ -44,6 +44,7 @@ return [
             ['label' => 'Yêu cầu hoàn phí',    'path' => '/gia-su/hoan-phi'],
             ['label' => 'Lịch sử thanh toán',  'path' => '/gia-su/thanh-toan'],
             ['label' => 'Hồ sơ cá nhân',       'path' => '/gia-su/ho-so'],
+            ['label' => 'Trạng thái tài khoản', 'path' => '/gia-su/trang-thai', 'active' => ['gia-su/giay-to']], 
             ['label' => 'Thông báo',           'path' => '/gia-su/thong-bao'],
         ],
     ],

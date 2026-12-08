@@ -232,9 +232,107 @@ class TutorRegistrationService
             }
         });
     }
+    /**
+     * Gia sư đang hoạt động nộp thêm / thay thế giấy tờ. Luôn tạo dòng mới (pending), KHÔNG xóa/ghi đè bản cũ.
+     * $replacements: [id giấy tờ cũ => UploadedFile]   $additions: [document_type => UploadedFile]
+     */
+    public function uploadDocuments(Account $account, array $replacements, array $additions): void
+    {
+        $this->assertStatus($account, ['active'], 'Chỉ tài khoản đang hoạt động mới nộp thêm hoặc thay thế giấy tờ.');
 
+        $replacements = array_filter($replacements, fn ($f) => $f instanceof UploadedFile);
+        $additions    = array_filter($additions, fn ($f) => $f instanceof UploadedFile);
+        if (! $replacements && ! $additions) {
+            throw new DomainException('Vui lòng chọn ít nhất một tệp giấy tờ.');
+        }
+
+        DB::transaction(function () use ($account, $replacements, $additions) {
+            // Bước 1: kiểm tra hết trước khi lưu file (tránh file mồ côi khi lỗi)
+            $olds = [];
+            foreach ($replacements as $oldId => $file) {
+                $old = VerificationProfile::where('verification_profile_id', $oldId)
+                    ->where('person_id', $account->person_id)   // chỉ thay giấy tờ của chính mình
+                    ->lockForUpdate()->first();
+
+                if (! $old || $old->review_status !== 'approved') {
+                    throw new DomainException('Chỉ thay thế được giấy tờ đã được duyệt.');
+                }
+                if (VerificationProfile::where('replaces_verification_profile_id', $old->verification_profile_id)
+                        ->where('review_status', 'pending')->exists()) {
+                    throw new DomainException("Giấy tờ \"{$old->typeLabel()}\" đang có bản thay thế chờ duyệt.");
+                }
+                $olds[$oldId] = $old;
+            }
+            foreach (array_keys($additions) as $type) {
+                // CCCD/bằng cấp đã có từ lúc đăng ký → phải dùng "thay thế"
+                if (! isset(VerificationProfile::TYPES[$type]) || VerificationProfile::TYPES[$type][1]) {
+                    throw new DomainException('Loại giấy tờ nộp thêm không hợp lệ.');
+                }
+            }
+
+            // Bước 2: lưu file + tạo dòng mới
+            foreach ($replacements as $oldId => $file) {
+                $this->createPendingDocument($account, $olds[$oldId]->document_type, $file, $olds[$oldId]->verification_profile_id);
+            }
+            foreach ($additions as $type => $file) {
+                $this->createPendingDocument($account, $type, $file, null);
+            }
+
+            $this->notifyStaff("Gia sư {$account->full_name} vừa nộp thêm/thay thế giấy tờ, chờ xác minh.");
+            $this->log($account, 'Nộp thêm/thay thế giấy tờ xác minh', $account->account_id);
+        });
+    }
+
+    /** QLGS: duyệt MỘT giấy tờ đang chờ. Nếu là bản thay thế → bản cũ chuyển 'superseded'. */
+    public function approveDocument(Account $account, VerificationProfile $doc, ?int $actorId): void
+    {
+        $this->assertStatus($account, ['active'], 'Chỉ duyệt riêng từng giấy tờ với tài khoản đang hoạt động.');
+        $this->assertPendingDocOf($account, $doc);
+
+        DB::transaction(function () use ($account, $doc, $actorId) {
+            $doc->update(['review_status' => 'approved', 'processing_reason' => null]);
+
+            if ($doc->replaces_verification_profile_id) {
+                VerificationProfile::whereKey($doc->replaces_verification_profile_id)
+                    ->where('person_id', $account->person_id)
+                    ->update(['review_status' => 'superseded']);
+            }
+
+            $this->notify($account, "Giấy tờ \"{$doc->typeLabel()}\" mới nộp đã được duyệt.");
+            $this->log($account, "Duyệt giấy tờ {$doc->typeLabel()}", $actorId);
+        });
+    }
+
+    /** QLGS: từ chối MỘT giấy tờ đang chờ. Bản cũ (nếu có) giữ nguyên 'approved'; tài khoản vẫn active. */
+    public function rejectDocument(Account $account, VerificationProfile $doc, string $reason, ?int $actorId): void
+    {
+        $this->assertStatus($account, ['active'], 'Chỉ từ chối riêng từng giấy tờ với tài khoản đang hoạt động.');
+        $this->assertPendingDocOf($account, $doc);
+
+        DB::transaction(function () use ($account, $doc, $reason, $actorId) {
+            $doc->update(['review_status' => 'rejected', 'processing_reason' => $reason]);
+            $this->notify($account, "Giấy tờ \"{$doc->typeLabel()}\" mới nộp không đạt. Lý do: {$reason}");
+            $this->log($account, "Từ chối giấy tờ {$doc->typeLabel()} – {$reason}", $actorId);
+        });
+    }
     // ------------------------------------------------------------------ helpers
+    private function createPendingDocument(Account $account, string $type, UploadedFile $file, ?int $replacesId): void
+    {
+        VerificationProfile::create([
+            'document_type'                    => $type,
+            'attachment_file'                  => $file->store("verification/{$account->account_id}", self::DISK),
+            'review_status'                    => 'pending',
+            'person_id'                        => $account->person_id,
+            'replaces_verification_profile_id' => $replacesId,
+        ]);
+    }
 
+    private function assertPendingDocOf(Account $account, VerificationProfile $doc): void
+    {
+        if ($doc->person_id != $account->person_id || $doc->review_status !== 'pending') {
+            throw new DomainException('Giấy tờ này không ở trạng thái chờ duyệt.');
+        }
+    }
     private function assertStatus(Account $account, array $allowed, string $message): void
     {
         if (! in_array($account->status, $allowed, true)) {

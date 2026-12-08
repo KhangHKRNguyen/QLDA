@@ -196,6 +196,7 @@ Route::prefix('admin')
 
         Route::delete('/bai-viet/{postId}', [ArticleController::class, 'destroy'])
             ->name('destroy');
+        
     });
 
 

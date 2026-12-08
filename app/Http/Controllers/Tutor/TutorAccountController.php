@@ -88,7 +88,35 @@ class TutorAccountController extends Controller
 
         return back()->with('success', 'Đã gửi hồ sơ bổ sung. Trung tâm sẽ xác minh lại.');
     }
+    /** Gia sư đang hoạt động nộp thêm / thay thế giấy tờ (không ghi đè bản cũ) */
+    public function uploadDocuments(Request $request): RedirectResponse
+    {
+        $account = $this->currentAccount();
+        $fileRule = ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'];
 
+        $request->validate([
+            'replacements'   => ['nullable', 'array'],
+            'replacements.*' => $fileRule,
+            'additions'      => ['nullable', 'array'],
+            'additions.*'    => $fileRule,
+        ], [
+            'mimes'    => 'Chỉ nhận tệp JPG, PNG hoặc PDF.',
+            'max'      => 'Mỗi tệp tối đa 5 MB.',
+            'uploaded' => 'Tải tệp lên thất bại (tệp quá lớn). Mỗi tệp tối đa 5 MB.',
+        ]);
+
+        try {
+            $this->registration->uploadDocuments(
+                $account,
+                $request->file('replacements', []),
+                $request->file('additions', []),
+            );
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Đã gửi giấy tờ. Tài khoản vẫn hoạt động bình thường trong lúc chờ Trung tâm xác minh.');
+    }
     /** Gia sư chủ động xóa tài khoản (AccountService kiểm tra: không lớp đang dạy, không nợ phí, không hoàn phí chờ) */
     public function destroy(Request $request): RedirectResponse
     {
@@ -114,4 +142,6 @@ class TutorAccountController extends Controller
     {
         return Account::withProfile()->where('accounts.account_id', Auth::id())->firstOrFail();
     }
+    
 }
+

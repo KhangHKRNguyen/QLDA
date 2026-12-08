@@ -88,7 +88,51 @@
             </form>
         @endif
     </section>
+{{-- Nộp thêm / thay thế giấy tờ (tài khoản đang hoạt động) --}}
+@if ($account->status === 'active')
+    @php
+        $approved = $docs->where('review_status', 'approved');
+        $optionalTypes = collect(\App\Models\VerificationProfile::TYPES)->filter(fn ($t) => ! $t[1]);
+    @endphp
+    <section class="card">
+        <header class="card-header">
+            <div>
+                <h2 class="card-title">Nộp thêm / thay thế giấy tờ</h2>
+                <p class="card-desc">Giấy tờ mới sẽ chờ Trung tâm xác minh. Trong lúc chờ, tài khoản và giấy tờ cũ vẫn có hiệu lực.</p>
+            </div>
+        </header>
+        <form method="POST" action="{{ route('tutor.documents.upload') }}" enctype="multipart/form-data">
+            @csrf
+            <div class="card-body space-y-4">
+                @foreach ($approved as $doc)
+                    @php($hasPending = $docs->where('replaces_verification_profile_id', $doc->verification_profile_id)->where('review_status', 'pending')->isNotEmpty())
+                    <div class="field">
+                        <label for="rep-{{ $doc->verification_profile_id }}" class="field-hint">Thay thế: {{ $doc->typeLabel() }}</label>
+                        @if ($hasPending)
+                            <p class="text-sm text-muted-foreground">Đang có bản thay thế chờ duyệt.</p>
+                        @else
+                            <input id="rep-{{ $doc->verification_profile_id }}" type="file" name="replacements[{{ $doc->verification_profile_id }}]"
+                                   accept=".jpg,.jpeg,.png,.pdf" class="input h-auto py-2 @error('replacements.' . $doc->verification_profile_id) is-invalid @enderror">
+                            @error('replacements.' . $doc->verification_profile_id) <p class="field-error">{{ $message }}</p> @enderror
+                        @endif
+                    </div>
+                @endforeach
 
+                @foreach ($optionalTypes as $type => $meta)
+                    <div class="field">
+                        <label for="add-{{ $type }}" class="field-hint">Nộp thêm: {{ $meta[0] }}</label>
+                        <input id="add-{{ $type }}" type="file" name="additions[{{ $type }}]"
+                               accept=".jpg,.jpeg,.png,.pdf" class="input h-auto py-2 @error('additions.' . $type) is-invalid @enderror">
+                        @error('additions.' . $type) <p class="field-error">{{ $message }}</p> @enderror
+                    </div>
+                @endforeach
+            </div>
+            <div class="flex justify-end border-t p-4">
+                <button type="submit" class="btn btn-primary">Gửi giấy tờ</button>
+            </div>
+        </form>
+    </section>
+@endif
     {{-- Xóa tài khoản --}}
     @if (in_array($account->status, ['active', 'locked'], true))
         <section class="card">

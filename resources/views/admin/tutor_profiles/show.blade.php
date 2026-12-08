@@ -14,6 +14,7 @@
 @php
     $canReview = $account->status === 'pending_verification';
     $canReject = in_array($account->status, ['pending_verification', 'supplement_required'], true);
+    $canReviewDocs = $account->status === 'active';
     $canDiscipline = in_array($account->status, ['active', 'locked'], true);
 @endphp
 <div class="space-y-6">
@@ -45,34 +46,57 @@
     </section>
 
     <section class="card">
-        <header class="card-header"><h2 class="card-title">Giấy tờ xác minh</h2></header>
-        <div class="table-wrap">
-            <table class="table">
-                <thead><tr><th>Giấy tờ</th><th>Tệp</th><th>Kết quả</th><th>Ghi chú / hạn bổ sung</th></tr></thead>
-                <tbody>
-                    @forelse ($docs as $doc)
-                        <tr>
-                            <td class="font-medium">{{ $doc->typeLabel() }}</td>
-                            <td>
-                                @if ($doc->attachment_file)
-                                    <a href="{{ route('admin.tutor-profiles.document', $doc->verification_profile_id) }}" target="_blank" rel="noopener" class="font-medium text-primary hover:underline">Xem tệp</a>
-                                @else — @endif
-                            </td>
-                            <td><x-status-badge :tone="$doc->statusTone()">{{ $doc->statusLabel() }}</x-status-badge></td>
-                            <td>
-                                {{ $doc->processing_reason }}
-                                @if ($doc->supplement_deadline)
-                                    <span class="block text-xs text-muted-foreground">Hạn: {{ $doc->supplement_deadline->format('d/m/Y') }}</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="4" class="py-8 text-center text-muted-foreground">Chưa có giấy tờ.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
+    <header class="card-header"><h2 class="card-title">Giấy tờ xác minh</h2></header>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Giấy tờ</th><th>Tệp</th><th>Kết quả</th><th>Ghi chú / hạn bổ sung</th><th></th></tr></thead>
+            <tbody>
+                @forelse ($docs as $doc)
+                    <tr>
+                        <td class="font-medium">
+                            {{ $doc->typeLabel() }}
+                            @if ($doc->replaces_verification_profile_id)
+                                <span class="block text-xs text-muted-foreground">Bản thay thế cho giấy tờ #{{ $doc->replaces_verification_profile_id }}</span>
+                            @endif
+                            <span class="block text-xs text-muted-foreground">#{{ $doc->verification_profile_id }}</span>
+                        </td>
+                        <td>
+                            @if ($doc->attachment_file)
+                                <a href="{{ route('admin.tutor-profiles.document', $doc->verification_profile_id) }}" target="_blank" rel="noopener" class="font-medium text-primary hover:underline">Xem tệp</a>
+                            @else — @endif
+                        </td>
+                        <td><x-status-badge :tone="$doc->statusTone()">{{ $doc->statusLabel() }}</x-status-badge></td>
+                        <td>
+                            {{ $doc->processing_reason }}
+                            @if ($doc->supplement_deadline)
+                                <span class="block text-xs text-muted-foreground">Hạn: {{ $doc->supplement_deadline->format('d/m/Y') }}</span>
+                            @endif
+                        </td>
+                        <td class="whitespace-nowrap text-right">
+                            @if ($canReviewDocs && $doc->review_status === 'pending')
+                                <button type="button" class="btn btn-primary"
+                                    data-confirm
+                                    data-confirm-title="Duyệt giấy tờ"
+                                    data-confirm-message="{{ $doc->replaces_verification_profile_id ? 'Giấy tờ này sẽ thay thế bản cũ (bản cũ chuyển sang "Đã được thay thế").' : 'Giấy tờ mới nộp sẽ được ghi nhận là đạt.' }}"
+                                    data-confirm-action="{{ route('admin.tutor-profiles.document.approve', [$account->account_id, $doc->verification_profile_id]) }}"
+                                    data-confirm-label="Duyệt">Duyệt</button>
+                                <button type="button" class="btn btn-danger"
+                                    data-confirm data-confirm-tone="danger"
+                                    data-confirm-title="Từ chối giấy tờ"
+                                    data-confirm-message="Bản cũ (nếu có) vẫn giữ nguyên hiệu lực, tài khoản vẫn hoạt động."
+                                    data-confirm-action="{{ route('admin.tutor-profiles.document.reject', [$account->account_id, $doc->verification_profile_id]) }}"
+                                    data-confirm-label="Từ chối"
+                                    data-confirm-reason="Lý do từ chối">Từ chối</button>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="py-8 text-center text-muted-foreground">Chưa có giấy tờ.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</section>
 
     @if ($canReview || $canReject)
         <section class="card card-body flex flex-wrap items-center justify-between gap-3">

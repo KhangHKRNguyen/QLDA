@@ -17,6 +17,7 @@ class VerificationProfile extends Model
     protected $fillable = [
         'document_type', 'attachment_file', 'review_status',
         'processing_reason', 'supplement_deadline', 'person_id',
+        'replaces_verification_profile_id',
     ];
 
     /** document_type => [nhãn, bắt buộc khi đăng ký?] */
@@ -33,6 +34,7 @@ class VerificationProfile extends Model
         'approved'         => ['Đạt', 'success'],
         'needs_supplement' => ['Cần bổ sung', 'warning'],
         'rejected'         => ['Không đạt', 'danger'],
+        'superseded'       => ['Đã được thay thế', 'neutral'],
     ];
 
     protected function casts(): array
@@ -43,6 +45,12 @@ class VerificationProfile extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'person_id', 'person_id');
+    }
+
+    /** Giấy tờ cũ mà bản này thay thế (null nếu là giấy tờ nộp lần đầu hoặc nộp thêm) */
+    public function replaces(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'replaces_verification_profile_id', 'verification_profile_id');
     }
 
     public function typeLabel(): string

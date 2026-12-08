@@ -25,6 +25,7 @@ class TutorProfileController extends Controller
     /** Tab lọc trạng thái: khóa => nhãn */
     public const TABS = [
         'pending_verification' => 'Chờ duyệt',
+         'pending_documents'    => 'Giấy tờ mới chờ duyệt',
         'supplement_required'  => 'Chờ bổ sung',
         'active'               => 'Hoạt động',
         'locked'               => 'Tạm khóa',
@@ -97,8 +98,12 @@ class TutorProfileController extends Controller
 
         $accounts = Account::withProfile()
             ->where('roles.role_name', TutorRegistrationService::TUTOR_ROLE)
-            ->when($status !== 'all', fn ($query) => $query->where('accounts.status', $status))
-            ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
+->when($status === 'pending_documents', fn ($query) => $query
+    ->where('accounts.status', 'active')
+    ->whereExists(fn ($sub) => $sub->selectRaw('1')->from('verification_profiles')
+        ->whereColumn('verification_profiles.person_id', 'accounts.person_id')
+        ->where('verification_profiles.review_status', 'pending')))
+->when($status !== 'all' && $status !== 'pending_documents', fn ($query) => $query->where('accounts.status', $status))            ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
                 ->where('people.full_name', 'like', "%{$q}%")
                 ->orWhere('people.email', 'like', "%{$q}%")
                 ->orWhere('people.phone_number', 'like', "%{$q}%")))
@@ -111,6 +116,13 @@ class TutorProfileController extends Controller
             ->selectRaw('accounts.status as status, count(*) as total')
             ->groupBy('accounts.status')
             ->pluck('total', 'status');
+        $counts->put('pending_documents', Account::join('roles', 'roles.role_id', '=', 'accounts.role_id')
+    ->where('roles.role_name', TutorRegistrationService::TUTOR_ROLE)
+    ->where('accounts.status', 'active')
+    ->whereExists(fn ($sub) => $sub->selectRaw('1')->from('verification_profiles')
+        ->whereColumn('verification_profiles.person_id', 'accounts.person_id')
+        ->where('verification_profiles.review_status', 'pending'))
+    ->count());
 
         return view('admin.tutor_profiles.index', [
             'accounts' => $accounts,
@@ -171,6 +183,30 @@ class TutorProfileController extends Controller
         return $this->run(fn () => $this->service->reject($this->find($id), $data['reason'], $this->actorId()),
             'Đã từ chối hồ sơ.');
     }
+    /** Duyệt MỘT giấy tờ mới nộp của gia sư đang hoạt động */
+public function approveDocument(int $id, int $documentId): RedirectResponse
+{
+    return $this->run(function () use ($id, $documentId) {
+        $account = $this->find($id);
+        $this->service->approveDocument($account, $this->findDocument($account, $documentId), $this->actorId());
+    }, 'Đã duyệt giấy tờ.');
+}
+
+/** Từ chối MỘT giấy tờ mới nộp; giấy tờ cũ và tài khoản không bị ảnh hưởng */
+public function rejectDocument(Request $request, int $id, int $documentId): RedirectResponse
+{
+    $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']], [], ['reason' => 'lý do']);
+
+    return $this->run(function () use ($id, $documentId, $data) {
+        $account = $this->find($id);
+        $this->service->rejectDocument($account, $this->findDocument($account, $documentId), $data['reason'], $this->actorId());
+    }, 'Đã từ chối giấy tờ.');
+}
+/** Chỉ lấy giấy tờ thuộc đúng gia sư này (chặn duyệt nhầm giấy tờ của người khác) */
+private function findDocument(Account $account, int $documentId): VerificationProfile
+{
+    return VerificationProfile::where('person_id', $account->person_id)->findOrFail($documentId);
+}
 
     /** HĐ8 TH1: vi phạm nhẹ → tạm khóa có thời hạn 7–30 ngày (hết hạn tự mở lại: AccountService::unlockExpired) */
     public function lock(Request $request, int $id): RedirectResponse
