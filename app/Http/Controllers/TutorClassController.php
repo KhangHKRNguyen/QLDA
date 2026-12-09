@@ -11,18 +11,19 @@ class TutorClassController extends Controller
 {
     public function index(Request $request)
     {
-        $query = TutorClass::with('tutorRequest');
+        $query = TutorClass::with(['customer', 'tutorRequest']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        if ($request->filled('keyword')) {
-            $keyword = trim($request->keyword);
+        if ($request->filled('q')) {
+            $keyword = trim($request->q);
             $query->where(function ($q) use ($keyword) {
                 $q->where('subject', 'like', "%{$keyword}%")
                   ->orWhere('grade_level', 'like', "%{$keyword}%")
-                  ->orWhere('class_id', $keyword);
+                  ->orWhere('location', 'like', "%{$keyword}%")
+                  ->orWhere('class_id', ltrim(str_ireplace('CLS-', '', $keyword), '0#'));
             });
         }
 
@@ -30,17 +31,21 @@ class TutorClassController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.tutor_classes.index', compact('tutorClasses'));
-    }
+        $stats = [
+            'all'        => TutorClass::count(),
+            'pending'    => TutorClass::where('status', TutorClass::STATUS_OPEN)->count(),
+            'hidden'     => TutorClass::where('status', TutorClass::STATUS_HIDDEN)->count(),
+            'processing' => TutorClass::where('status', TutorClass::STATUS_RESERVED)->count(),
+            'teaching'   => TutorClass::where('status', TutorClass::STATUS_TEACHING)->count(),
+        ];
 
-    public function show($id)
-    {
-        $tutorClass = TutorClass::with('tutorRequest')->findOrFail($id);
+        $confirmedRequests = TutorRequest::with('customer')
+            ->where('status', 'confirmed')
+            ->doesntHave('tutorClass')
+            ->orderByDesc('tutor_request_id')
+            ->get();
 
-        return view('admin.tutor_classes.index', [
-            'tutorClasses'  => TutorClass::with('tutorRequest')->orderByDesc('class_id')->paginate(10),
-            'selectedClass' => $tutorClass,
-        ]);
+        return view('admin.tutor_classes.index', compact('tutorClasses', 'stats', 'confirmedRequests'));
     }
 
     public function storeFromRequest(Request $request, $requestId)
@@ -50,7 +55,7 @@ class TutorClassController extends Controller
         if ($tutorRequest->status !== 'confirmed') {
             return redirect()
                 ->back()
-                ->with('error', 'Chỉ được tạo lớp học từ yêu cầu ở trạng thái Đã xác nhận.');
+                ->with('error', 'Chỉ được tạo lớp học từ yêu cầu đã xác nhận.');
         }
 
         if ($tutorRequest->tutorClass) {
@@ -78,7 +83,7 @@ class TutorClassController extends Controller
                 'fee_per_session'   => $validated['fee_per_session'],
                 'enrollment_fee'    => $validated['enrollment_fee'],
                 'location'          => $validated['location'] ?? null,
-                'status'            => 'pending', // Đang tuyển gia sư
+                'status'            => TutorClass::STATUS_OPEN,
             ]);
         });
 
@@ -91,10 +96,10 @@ class TutorClassController extends Controller
     {
         $tutorClass = TutorClass::findOrFail($id);
 
-        if (!$this->canModify($tutorClass)) {
+        if (!$tutorClass->canEditOrDelete()) {
             return redirect()
                 ->back()
-                ->with('error', 'Lớp học đã có gia sư nhận hoặc đang xử lý, không thể chỉnh sửa.');
+                ->with('error', 'Lớp học đã có gia sư giữ chỗ hoặc nhận dạy, không thể chỉnh sửa.');
         }
 
         $validated = $request->validate([
@@ -112,46 +117,44 @@ class TutorClassController extends Controller
 
         return redirect()
             ->route('admin.tutor-classes.index')
-            ->with('success', 'Cập nhật thông tin lớp học thành công.');
+            ->with('success', "Cập nhật thông tin lớp CLS-" . str_pad($tutorClass->class_id, 5, '0', STR_PAD_LEFT) . " thành công.");
     }
 
     public function toggleVisibility($id)
     {
         $tutorClass = TutorClass::findOrFail($id);
 
-        if (!$this->canModify($tutorClass)) {
+        if (!$tutorClass->canEditOrDelete()) {
             return redirect()
                 ->back()
-                ->with('error', 'Không thể ẩn/hiện lớp khi đã có gia sư nhận.');
+                ->with('error', 'Không thể ẩn/hiện lớp đã có gia sư giữ chỗ hoặc nhận dạy.');
         }
 
-        $newStatus = $tutorClass->status === 'hidden' ? 'pending' : 'hidden';
+        $newStatus = $tutorClass->status === TutorClass::STATUS_HIDDEN
+            ? TutorClass::STATUS_OPEN
+            : TutorClass::STATUS_HIDDEN;
+
         $tutorClass->update(['status' => $newStatus]);
 
         return redirect()
             ->route('admin.tutor-classes.index')
-            ->with('success', $newStatus === 'hidden' ? 'Đã ẩn lớp học khỏi danh sách tuyển.' : 'Đã hiển thị lại lớp học.');
+            ->with('success', $newStatus === TutorClass::STATUS_HIDDEN ? 'Đã ẩn lớp học.' : 'Đã hiển thị lại lớp học.');
     }
 
     public function destroy($id)
     {
         $tutorClass = TutorClass::findOrFail($id);
 
-        if (!$this->canModify($tutorClass)) {
+        if (!$tutorClass->canEditOrDelete()) {
             return redirect()
                 ->back()
-                ->with('error', 'Không thể xóa lớp đã có gia sư nhận.');
+                ->with('error', 'Không thể hủy lớp đã có gia sư giữ chỗ hoặc nhận dạy.');
         }
 
-        $tutorClass->update(['status' => 'canceled']);
+        $tutorClass->update(['status' => TutorClass::STATUS_CANCELED]);
 
         return redirect()
             ->route('admin.tutor-classes.index')
             ->with('success', 'Đã hủy lớp học thành công.');
-    }
-
-    private function canModify(TutorClass $tutorClass): bool
-    {
-        return in_array($tutorClass->status, ['pending', 'hidden'], true);
     }
 }

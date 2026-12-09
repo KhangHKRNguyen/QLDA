@@ -5,7 +5,7 @@ use App\Http\Controllers\TutorRequestController;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
 
-$qlkhMiddleware = ['auth', EnsureRole::class . ':Nhân viên Quản lý Khách hàng,Quản lý,Giám đốc'];
+$qlkhMiddleware = ['auth', EnsureRole::class . ':Nhân viên Quản lý khách hàng,Quản lý,Giám đốc'];
 
 Route::prefix('admin/yeu-cau')
     ->name('admin.tutor-requests.')
@@ -14,7 +14,7 @@ Route::prefix('admin/yeu-cau')
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
-        Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+        Route::patch('/{id}/xac-nhan', 'confirm')->whereNumber('id')->name('confirm');
         Route::put('/{id}', 'update')->whereNumber('id')->name('update');
         Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
     });
@@ -25,7 +25,6 @@ Route::prefix('admin/lop-hoc')
     ->controller(TutorClassController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::get('/{id}', 'show')->whereNumber('id')->name('show');
         Route::post('/tao-tu-yeu-cau/{requestId}', 'storeFromRequest')->whereNumber('requestId')->name('store-from-request');
         Route::put('/{id}', 'update')->whereNumber('id')->name('update');
         Route::patch('/{id}/an-hien', 'toggleVisibility')->whereNumber('id')->name('toggle-visibility');

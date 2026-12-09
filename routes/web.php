@@ -240,7 +240,7 @@ Route::get('/dashboard', function () {
         return redirect()->route('staff.articles.index');
     }
 
-    if ($role === 'Nhân viên Quản lý Khách hàng') {
+    if ($role === 'Nhân viên Quản lý khách hàng') {
         return redirect()->route('admin.tutor-requests.index');
     }
 
