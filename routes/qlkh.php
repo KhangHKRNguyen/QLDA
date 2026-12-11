@@ -14,7 +14,7 @@ Route::prefix('admin/yeu-cau')
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
-        Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+        Route::patch('/{id}/xac-nhan', 'confirm')->whereNumber('id')->name('confirm');
         Route::put('/{id}', 'update')->whereNumber('id')->name('update');
         Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
     });
@@ -25,7 +25,6 @@ Route::prefix('admin/lop-hoc')
     ->controller(TutorClassController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::get('/{id}', 'show')->whereNumber('id')->name('show');
         Route::post('/tao-tu-yeu-cau/{requestId}', 'storeFromRequest')->whereNumber('requestId')->name('store-from-request');
         Route::put('/{id}', 'update')->whereNumber('id')->name('update');
         Route::patch('/{id}/an-hien', 'toggleVisibility')->whereNumber('id')->name('toggle-visibility');
